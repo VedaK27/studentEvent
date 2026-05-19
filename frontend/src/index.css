@@ -11,3 +11,387 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+/*
+========================================================
+NGINX CONFIGURATION FOR MERN APP
+========================================================
+
+WHAT IS NGINX?
+========================================================
+
+Nginx is a:
+
+- Web Server
+- Reverse Proxy
+
+It handles:
+
+1. Serving frontend files
+2. Forwarding API requests to backend
+3. React routing support
+4. HTTPS setup
+5. Production traffic handling
+
+
+========================================================
+WHY NGINX IS NEEDED
+========================================================
+
+WITHOUT NGINX:
+
+Browser
+   ↓
+Node Backend :5001
+
+Problems:
+- ugly URLs
+- CORS issues
+- difficult production setup
+- no frontend serving
+- no HTTPS support
+
+
+WITH NGINX:
+
+Browser
+   ↓
+Nginx :80
+   ↓
+Frontend React Build
+   ↓
+/api
+   ↓
+Node Backend :5001
+
+Much cleaner and production-ready.
+
+
+========================================================
+NGINX CONFIG FILE LOCATION
+========================================================
+
+/etc/nginx/sites-available/default
+
+
+========================================================
+OPEN NGINX CONFIG
+========================================================
+
+sudo nano /etc/nginx/sites-available/default
+
+
+========================================================
+FULL NGINX CONFIG
+========================================================
+
+server {
+
+    listen 80;
+
+    server_name _;
+
+    root /var/www/html;
+
+    index index.html;
+
+    location / {
+
+        try_files $uri $uri/ /index.html;
+
+    }
+
+    location /api/ {
+
+        proxy_pass http://localhost:5001;
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Upgrade $http_upgrade;
+
+        proxy_set_header Connection "upgrade";
+
+        proxy_set_header Host $host;
+
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+
+
+========================================================
+IMPORTANT RULE
+========================================================
+
+CORRECT:
+
+proxy_pass http://localhost:5001;
+
+
+WRONG:
+
+proxy_pass http://localhost:5001/;
+
+
+Trailing slash can break Express routes.
+
+
+========================================================
+WHAT EACH LINE DOES
+========================================================
+
+--------------------------------------------------------
+listen 80;
+--------------------------------------------------------
+
+Nginx listens on:
+
+http://YOUR_IP
+
+
+--------------------------------------------------------
+root /var/www/html;
+--------------------------------------------------------
+
+Frontend React build files are served from:
+
+/var/www/html
+
+
+--------------------------------------------------------
+location /
+--------------------------------------------------------
+
+Handles frontend routes.
+
+Examples:
+
+/
+/cart
+/admin
+
+
+--------------------------------------------------------
+try_files $uri $uri/ /index.html;
+--------------------------------------------------------
+
+Fixes React refresh issue.
+
+Without this:
+
+Refreshing:
+/cart
+
+would give:
+
+404 Not Found
+
+
+--------------------------------------------------------
+location /api/
+--------------------------------------------------------
+
+Any request starting with:
+
+/api
+
+goes to backend.
+
+
+--------------------------------------------------------
+proxy_pass http://localhost:5001;
+--------------------------------------------------------
+
+Nginx forwards API requests internally to:
+
+Node.js backend running on port 5001
+
+
+========================================================
+REACT BUILD COPY
+========================================================
+
+FOR CRA PROJECTS:
+
+sudo cp -r build/* /var/www/html/
+
+
+FOR VITE PROJECTS:
+
+sudo cp -r dist/* /var/www/html/
+
+
+========================================================
+TEST NGINX CONFIG
+========================================================
+
+sudo nginx -t
+
+
+EXPECTED OUTPUT:
+
+syntax is ok
+test is successful
+
+
+========================================================
+RESTART NGINX
+========================================================
+
+sudo systemctl restart nginx
+
+
+========================================================
+CHECK NGINX STATUS
+========================================================
+
+sudo systemctl status nginx
+
+
+EXPECTED:
+
+active (running)
+
+
+========================================================
+WHAT IS systemctl?
+========================================================
+
+systemctl controls Linux services.
+
+Used for:
+- start services
+- stop services
+- restart services
+- enable auto-start
+
+
+========================================================
+COMMON systemctl COMMANDS
+========================================================
+
+START NGINX:
+
+sudo systemctl start nginx
+
+
+STOP NGINX:
+
+sudo systemctl stop nginx
+
+
+RESTART NGINX:
+
+sudo systemctl restart nginx
+
+
+CHECK STATUS:
+
+sudo systemctl status nginx
+
+
+ENABLE AUTO START:
+
+sudo systemctl enable nginx
+
+
+========================================================
+WHY PM2 + NGINX BOTH ARE USED
+========================================================
+
+PM2:
+Controls Node.js backend process.
+
+Nginx:
+Handles web traffic and reverse proxy.
+
+
+========================================================
+PM2 COMMANDS
+========================================================
+
+START BACKEND:
+
+pm2 start server.js --name backend
+
+
+RESTART BACKEND:
+
+pm2 restart backend
+
+
+VIEW LOGS:
+
+pm2 logs
+
+
+CHECK STATUS:
+
+pm2 status
+
+
+========================================================
+FINAL PRODUCTION ARCHITECTURE
+========================================================
+
+User Browser
+      ↓
+Nginx Port 80
+      ↓
+Frontend React Build
+      ↓
+/api
+      ↓
+Node Backend Port 5001
+      ↓
+MongoDB Atlas
+
+
+========================================================
+COMMON ERRORS
+========================================================
+
+--------------------------------------------------------
+502 Bad Gateway
+--------------------------------------------------------
+
+CAUSE:
+Nginx cannot reach backend.
+
+FIX:
+- backend not running
+- wrong port
+- missing 0.0.0.0
+
+
+--------------------------------------------------------
+404 Not Found
+--------------------------------------------------------
+
+CAUSE:
+Wrong nginx proxy slash.
+
+WRONG:
+proxy_pass http://localhost:5001/;
+
+CORRECT:
+proxy_pass http://localhost:5001;
+
+
+--------------------------------------------------------
+ERR_CONNECTION_REFUSED
+--------------------------------------------------------
+
+CAUSE:
+Frontend using localhost.
+
+WRONG:
+http://localhost:5001
+
+CORRECT:
+/api
+
+
+========================================================
+DEPLOYMENT SUCCESSFUL
+========================================================
+
+*/
